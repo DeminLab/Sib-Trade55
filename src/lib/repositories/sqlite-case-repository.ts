@@ -47,7 +47,7 @@ export const sqliteCaseRepository: CaseRepository = {
     const { cases: projects } = await readSqliteContent<{ cases: CaseProject[] }>("cases")
     const filtered = projects
       .filter((project) => matches(project, filters))
-      .sort((a, b) => Number(b.featured) - Number(a.featured) || b.year - a.year)
+      .sort((a, b) => Number(b.featured) - Number(a.featured) || (b.year ?? Number(b.publishedAt.slice(0, 4))) - (a.year ?? Number(a.publishedAt.slice(0, 4))))
     return paginate(filtered, pagination)
   },
 
@@ -85,7 +85,7 @@ export const sqliteCaseRepository: CaseRepository = {
 
     return projects
       .filter((candidate) => candidate.id !== project.id)
-      .sort((a, b) => Number(b.featured) - Number(a.featured) || b.year - a.year)
+      .sort((a, b) => Number(b.featured) - Number(a.featured) || (b.year ?? Number(b.publishedAt.slice(0, 4))) - (a.year ?? Number(a.publishedAt.slice(0, 4))))
       .slice(0, limit)
   },
 }

@@ -166,8 +166,8 @@ export interface CaseProject {
   task: string
   solution: string
   result: string
-  city: string
-  year: number
+  city?: string
+  year?: number
   category: string
   categorySlug: string
   coverImage: CaseProjectImage

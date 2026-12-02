@@ -12,7 +12,7 @@ const common = { id: z.string().max(160), title: name, slug, excerpt: text.optio
 export const contentSchemas = {
   pages: z.object(common),
   blog: z.object({ ...common, excerpt: text, author: name, tags: strings, coverImage: image.optional() }),
-  cases: z.object({ ...common, body: z.string().optional(), excerpt: text, description: text, task: text, solution: text, result: text, city: name, year: z.number().int().min(1900).max(2200), category: name, categorySlug: slug, coverImage: image, gallery: z.array(image).max(50), materials: strings, characteristics: pairs, productionStages: z.array(z.object({ title: name, description: text })).max(50), featured: z.boolean() }),
+  cases: z.object({ ...common, body: z.string().optional(), excerpt: text, description: text, task: text, solution: text, result: text, city: name.optional(), year: z.number().int().min(1900).max(2200).optional(), category: name, categorySlug: slug, coverImage: image, gallery: z.array(image).max(50), materials: strings, characteristics: pairs, productionStages: z.array(z.object({ title: name, description: text })).max(50), featured: z.boolean() }),
   materials: z.object({ id: z.string().max(160), name, slug, kind: z.literal('material'), summary: text, properties: strings, applications: strings, advantages: strings, limitations: strings, technicalData: pairs }),
   coatings: z.object({ id: z.string().max(160), name, slug, kind: z.literal('coating'), summary: text, properties: strings, applications: strings, advantages: strings, limitations: strings, technicalData: pairs }),
   ralColors: z.object({ code: name, name, hex: z.string().regex(/^#[0-9a-f]{6}$/i), group: name }),
