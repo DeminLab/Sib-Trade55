@@ -3,7 +3,6 @@ import path from "node:path"
 
 const targets = new Set([
   "supplier-cat-808", // legacy archive bucket; status remains archived
-  "supplier-cat-383", // sale is a merchandising label, not a product type
   "supplier-cat-1416", // new products is a merchandising label
   "cat-new-102", // legacy mixed street furniture bucket
   "cat-new-103", // legacy mixed housing and landscaping bucket
@@ -188,6 +187,10 @@ function classify(product) {
 }
 
 function reclassify(data) {
+  data.categories = data.categories.filter((category) => category.id !== "supplier-cat-383")
+  data.products = data.products.filter((product) =>
+    !product.categoryIds?.includes("supplier-cat-383") && !/распродаж|rasprodazh/i.test(`${product.name ?? ""} ${product.slug ?? ""}`)
+  )
   const categoryById = new Map(data.categories.map((category) => [category.id, category]))
   const counts = new Map()
   const unresolved = []
@@ -202,8 +205,8 @@ function reclassify(data) {
       unresolved.push(product)
       continue
     }
-    // Preserve sale/new-arrival collection membership alongside the real product type.
-    const collectionIds = (product.categoryIds ?? []).filter((id) => id === "supplier-cat-383" || id === "supplier-cat-1416")
+    // Preserve new-arrival collection membership alongside the real product type.
+    const collectionIds = (product.categoryIds ?? []).filter((id) => id === "supplier-cat-1416")
     const finalIds = [...new Set([...nextIds, ...collectionIds])]
     if (JSON.stringify(product.categoryIds) !== JSON.stringify(finalIds)) {
       product.categoryIds = finalIds

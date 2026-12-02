@@ -69,7 +69,6 @@ export interface ProductVariant {
   name: string
   price: number // Major currency units
   priceOnRequest?: boolean
-  compareAtPrice?: number // original price for sale display
   currency: string
   inventory: VariantInventory
   options: ProductOption[]

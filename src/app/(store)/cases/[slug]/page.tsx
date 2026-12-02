@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { caseRepository } from "@/lib/repositories"
 import { breadcrumbJsonLd } from "@/lib/structured-data"
 import { siteConfig } from "@/lib/config"
+import { cn } from "@/lib/utils"
 
 interface CaseDetailProps { params: Promise<{ slug: string }> }
 
@@ -37,6 +38,7 @@ export default async function CaseDetailPage({ params }: CaseDetailProps) {
   const project = await caseRepository.getBySlug(slug)
   if (!project) notFound()
   const related = await caseRepository.getRelated(project)
+  const isCutout = project.coverImage.url.endsWith("park-bench-photo-01-cutout.png")
 
   return (
     <div className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
@@ -44,10 +46,10 @@ export default async function CaseDetailPage({ params }: CaseDetailProps) {
       <Link href="/cases" className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft className="size-4" /> Все проекты</Link>
 
       <section className="mt-8 grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end lg:gap-16">
-        <div className="relative aspect-[4/3] overflow-hidden bg-surface-subtle lg:aspect-[1.1]">
-          <Image src={project.coverImage.url} alt={project.coverImage.alt} fill priority className="object-cover" sizes="(max-width: 1024px) 100vw, 65vw" />
+        <div className={cn("relative aspect-[4/3] overflow-hidden lg:aspect-[1.1]", isCutout ? "bg-gradient-to-br from-stone-100 to-stone-300" : "bg-surface-subtle")}>
+          <Image src={project.coverImage.url} alt={project.coverImage.alt} fill priority className={isCutout ? "object-contain p-8 sm:p-12" : "object-cover"} sizes="(max-width: 1024px) 100vw, 65vw" />
         </div>
-        <div className="pb-2"><p className="industrial-label">{project.category} / {project.year}</p><h1 className="mt-4 text-5xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-7xl">{project.title}</h1><p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="size-4 text-primary" />{project.city}</p><p className="mt-6 max-w-xl text-base leading-7 text-muted-foreground">{project.description}</p><Button className="mt-8" asChild><Link href="/custom">Обсудить похожий проект <ArrowRight className="ml-2 size-4" /></Link></Button></div>
+        <div className="pb-2"><p className="industrial-label">{project.category}{project.year ? ` / ${project.year}` : ""}</p><h1 className="mt-4 text-5xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-7xl">{project.title}</h1>{project.city ? <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="size-4 text-primary" />{project.city}</p> : null}<p className="mt-6 max-w-xl text-base leading-7 text-muted-foreground">{project.description}</p><Button className="mt-8" asChild><Link href="/custom">Обсудить похожий проект <ArrowRight className="ml-2 size-4" /></Link></Button></div>
       </section>
 
       <section className="mt-24 grid gap-12 border-t border-border pt-12 lg:grid-cols-[0.7fr_1.3fr]">

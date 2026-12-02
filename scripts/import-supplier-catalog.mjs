@@ -55,7 +55,7 @@ function categoryGroup(category) {
   if (/навес|пергол|павильон|беседк/.test(name)) return "shelters"
   if (/мебел|скам|кресл|стол|диван|лежак|шезлонг|пуф|урн|мангал|барбекю|дровниц|кухн|horeca|пивн|подушк|тент/.test(name)) return "furniture"
   if (/цветочниц|вазон|маф|благоустрой|топиар|реш[её]тк|пристволь|парклет|контейнерн|умный город|собак|буккроссинг/.test(name)) return "landscaping"
-  if (/огражден|парковк|столбик|стенд|указател|корзин|вентиляцион|комплектующ|новинк|распродаж|сувенир/.test(name)) return "infrastructure"
+  if (/огражден|парковк|столбик|стенд|указател|корзин|вентиляцион|комплектующ|новинк|сувенир/.test(name)) return "infrastructure"
   return "other"
 }
 
@@ -247,6 +247,11 @@ function cleanProviderName(value) {
     .trim()
 }
 
+function isSaleListing(item) {
+  const text = `${item.name ?? ""} ${item.canonical_url ?? ""} ${item.slug ?? ""}`
+  return /распродаж|rasprodazh/i.test(text) || String(item.section?.id ?? "") === "383"
+}
+
 function escapeHtml(value) {
   return value.replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -267,10 +272,12 @@ if (process.argv.includes("--download-only")) {
   process.exit(0)
 }
 
-const [sections, sourceProducts] = await Promise.all([
+const [sourceSections, allSourceProducts] = await Promise.all([
   getAll("/catalog/sections"),
   getAll("/catalog/products"),
 ])
+const sections = sourceSections.filter((section) => !/распродаж|rasprodazh/i.test(`${section.name ?? ""} ${section.code ?? ""} ${section.canonical_url ?? ""}`) && String(section.id) !== "383")
+const sourceProducts = allSourceProducts.filter((product) => !isSaleListing(product))
 
 const sourceProductBySection = new Map()
 for (const item of sourceProducts) {

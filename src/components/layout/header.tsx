@@ -333,23 +333,24 @@ export function Header({ categories = [] }: HeaderProps) {
                           key={category.id}
                           href={`/${category.slug}`}
                           onClick={closeCatalog}
-                          className="group relative isolate flex min-h-[220px] overflow-hidden bg-slate-900 text-white lg:min-h-[340px]"
+                          className="group relative flex min-w-0 flex-col self-start overflow-hidden border border-border bg-white text-foreground transition-colors hover:border-primary"
                         >
-                          {imageUrl ? (
-                            <Image
-                              src={imageUrl}
-                              alt={category.image?.alt || category.name}
-                              fill
-                              sizes="(max-width: 1024px) 100vw, 320px"
-                              className="-z-20 object-cover transition-transform duration-500 group-hover:scale-105"
-                            />
-                          ) : null}
-                          <span className="absolute inset-0 -z-10 bg-gradient-to-t from-slate-950 via-slate-950/45 to-slate-900/5" />
-                          <span className="mt-auto block p-6">
-                            <span className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">Каталог решений</span>
-                            <span className="block max-w-sm text-2xl font-semibold leading-tight tracking-[-0.035em]">{category.name}</span>
-                            {category.description ? <span className="mt-2 block line-clamp-2 max-w-sm text-sm leading-5 text-white/75">{category.description}</span> : null}
-                            <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold">Смотреть каталог <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></span>
+                          <span className="relative aspect-[3/2] w-full overflow-hidden bg-surface-subtle">
+                            {imageUrl ? (
+                              <Image
+                                src={imageUrl}
+                                alt={category.image?.alt || category.name}
+                                fill
+                                sizes="(max-width: 1024px) 100vw, 320px"
+                                className="object-contain transition-transform duration-500 group-hover:scale-[1.02]"
+                              />
+                            ) : null}
+                          </span>
+                          <span className="block p-5">
+                            <span className="industrial-label mb-2 block text-primary">Каталог решений</span>
+                            <span className="block max-w-sm text-xl font-semibold leading-tight tracking-[-0.035em]">{category.name}</span>
+                            {category.description ? <span className="mt-2 block line-clamp-2 max-w-sm text-sm leading-5 text-muted-foreground">{category.description}</span> : null}
+                            <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold">Смотреть каталог <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></span>
                           </span>
                         </Link>
                       )

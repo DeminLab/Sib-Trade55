@@ -14,8 +14,8 @@
       "category": "Благоустройство",
       "categorySlug": "blagoustroystvo",
       "coverImage": {
-        "url": "/api/catalog/media/images/products/park-bench-photo-01.webp",
-        "alt": "Скамья с металлическим каркасом на производстве"
+        "url": "/api/catalog/media/images/products/park-bench-photo-01-cutout.png",
+        "alt": "Скамья из тёмного дерева и металла без фона"
       },
       "gallery": [
         {

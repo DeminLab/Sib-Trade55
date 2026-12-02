@@ -3,7 +3,7 @@ import path from "node:path"
 
 const root = process.cwd()
 const apply = process.argv.includes("--apply")
-const collectionIds = new Set(["supplier-cat-383", "supplier-cat-1416"])
+const collectionIds = new Set(["supplier-cat-1416"])
 
 const taxonomy = [
   { id: "supplier-catalog-root", name: "Уличное оборудование и благоустройство", slug: "ulichnoe-oborudovanie-i-blagoustroystvo", order: 0 },
@@ -38,7 +38,6 @@ const taxonomy = [
   { id: "cat-1-2", name: "Ворота, заборы и ограждения", slug: "vorota-zabory-ograzhdeniya", parentId: "cat-1", order: 10, group: "metal", bucket: "fences" },
   { id: "cat-1-1", name: "Лестницы и металлоизделия", slug: "lestnitsy-i-metalloizdeliya", parentId: "cat-1", order: 20, group: "metal", bucket: "stairs" },
   { id: "supplier-cat-1425", name: "Технические металлические конструкции", slug: "tekhnicheskie-metallicheskie-konstruktsii", parentId: "cat-1", order: 30, group: "metal", bucket: "technical" },
-  { id: "supplier-cat-383", name: "Распродажа", slug: "catalog-rasprodazha-parkovoy-sadovoy-i-dachnoy-mebeli", parentId: "supplier-catalog-root", order: 90 },
   { id: "supplier-cat-1416", name: "Новинки", slug: "catalog-novinki", parentId: "supplier-catalog-root", order: 100 },
 ]
 
@@ -122,6 +121,10 @@ function classifyCategory(category, byId) {
 }
 
 function simplify(data) {
+  data.categories = data.categories.filter((category) => category.id !== "supplier-cat-383")
+  data.products = data.products.filter((product) =>
+    !product.categoryIds?.includes("supplier-cat-383") && !/распродаж|rasprodazh/i.test(`${product.name ?? ""} ${product.slug ?? ""}`)
+  )
   const oldById = new Map(data.categories.map((category) => [category.id, category]))
   const categoryMap = new Map(data.categories.map((category) => [category.id, classifyCategory(category, oldById)]))
   const unknownAssignments = new Set()
@@ -152,9 +155,7 @@ function simplify(data) {
     const { group: _group, bucket: _bucket, ...record } = category
     const description = category.id === "supplier-catalog-root"
       ? original?.description ?? "Подбираем оборудование для благоустройства и организуем поставку по России."
-      : category.id === "supplier-cat-383"
-        ? "Товары из каталога по специальным ценам."
-        : category.id === "supplier-cat-1416"
+      : category.id === "supplier-cat-1416"
           ? "Новые товары в каталоге."
           : original?.description ?? "Подбор оборудования и поставка по России."
     const image = original?.image
