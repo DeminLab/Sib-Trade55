@@ -16,6 +16,7 @@ interface ProductGalleryProps {
 export function ProductGallery({ images, productName = "Product" }: ProductGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState(0)
   const currentImage = images[selectedIndex]
+  const isMetalImage = currentImage?.url.startsWith("/images/metal-catalog/")
 
   function showPreviousImage() {
     setSelectedIndex((index) => (index - 1 + images.length) % images.length)
@@ -28,12 +29,12 @@ export function ProductGallery({ images, productName = "Product" }: ProductGalle
   return (
     <div className="flex flex-col gap-4">
       {/* Main image */}
-      <div className={`catalog-image-surface ${getProductImageSurface(productName)} relative aspect-square overflow-hidden border border-border/70`}>
+      <div className={`${isMetalImage ? "bg-[#17191b]" : `catalog-image-surface ${getProductImageSurface(productName)}`} relative aspect-square overflow-hidden border border-border/70`}>
         <Image
           src={currentImage?.url ?? PLACEHOLDER_IMAGE}
           alt={currentImage?.alt ?? productName}
           fill
-          className="object-contain p-4"
+          className={isMetalImage ? "object-contain" : "object-contain p-4"}
           sizes="(max-width: 1023px) calc(100vw - 32px), (max-width: 1439px) 50vw, 720px"
           loading="eager"
           fetchPriority="high"

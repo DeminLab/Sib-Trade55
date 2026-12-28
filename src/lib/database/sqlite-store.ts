@@ -8,10 +8,12 @@ import initialBlog from "@/data/blog.json"
 import initialCases from "@/data/cases.json"
 import initialMaterials from "@/data/materials.json"
 import initialPages from "@/data/pages.json"
-import type { Brand, Category, Order, Product, ProductImage } from "@/types"
+import type { Brand, CaseProject, Category, Order, Product, ProductImage } from "@/types"
 import type { RequestRecord, RequestKind } from "@/lib/requests/types"
 
 import { ensurePostgresSchema, getPostgresPool, hasPostgres } from "@/lib/database/postgres"
+import { metalCategories, metalProducts } from "@/lib/catalog/metal-catalog"
+import { metalCases } from "@/lib/portfolio/metal-cases"
 
 export interface CatalogData {
   products: Product[]
@@ -194,12 +196,52 @@ async function initializeWithRetry() {
   // Cold starts/build workers may compete with the initial media transaction.
   // Retry only SQLite locks, never silently bypass migration or other errors.
   for (let attempt = 0; ; attempt++) {
-    try { await initializeDatabase(); return }
+    try { await initializeDatabase(); importMetalCatalog(); return }
     catch (error) {
       const code = (error as { errcode?: number }).errcode
       if (![5, 6].includes(code ?? 0) || attempt >= 5) throw error
       await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)))
     }
+  }
+}
+
+// Import once into the existing store so the new entries remain editable in admin.
+// The marker and both collections are committed together.
+function importMetalCatalog() {
+  const db = getDatabase()
+  const marker = "import:metal-catalog:v1"
+  if (db.prepare("SELECT 1 FROM app_state WHERE key = ?").get(marker)) return
+  db.exec("BEGIN IMMEDIATE")
+  try {
+    if (!db.prepare("SELECT 1 FROM app_state WHERE key = ?").get(marker)) {
+      const read = db.prepare("SELECT payload FROM app_state WHERE key = ?")
+      const write = db.prepare("UPDATE app_state SET payload = ? WHERE key = ?")
+      const catalogRow = read.get("catalog") as { payload: string }
+      const casesRow = read.get("content:cases") as { payload: string }
+      const catalog = JSON.parse(catalogRow.payload) as CatalogData
+      const content = JSON.parse(casesRow.payload) as { cases: CaseProject[] }
+      const addUnique = <T extends { id: string; slug: string }>(existing: T[], incoming: T[]) => {
+        const ids = new Set(existing.map(item => item.id))
+        const slugs = new Set(existing.map(item => item.slug))
+        for (const item of incoming) {
+          if (ids.has(item.id) || slugs.has(item.slug)) continue
+          existing.push(item)
+          ids.add(item.id)
+          slugs.add(item.slug)
+        }
+      }
+      const parent = catalog.categories.some(category => category.id === "supplier-catalog-root") ? "supplier-catalog-root" : undefined
+      addUnique(catalog.categories, metalCategories(parent))
+      addUnique(catalog.products, metalProducts)
+      addUnique(content.cases, metalCases)
+      write.run(JSON.stringify(catalog), "catalog")
+      write.run(JSON.stringify(content), "content:cases")
+      db.prepare("INSERT INTO app_state (key, payload) VALUES (?, '1')").run(marker)
+    }
+    db.exec("COMMIT")
+  } catch (error) {
+    db.exec("ROLLBACK")
+    throw error
   }
 }
 

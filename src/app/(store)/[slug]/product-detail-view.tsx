@@ -125,7 +125,7 @@ export function ProductDetailView({
   const selectedOption = selectedVariant.options[0]
   const dimensions = selectedVariant.dimensions
     ? `${selectedVariant.dimensions.length} × ${selectedVariant.dimensions.width} × ${selectedVariant.dimensions.height}`
-    : selectedOption?.name === "Размер" ? selectedOption.value : "По согласованию"
+    : selectedOption && /^(размер|габариты)$/i.test(selectedOption.name) ? selectedOption.value : "По согласованию"
 
   function handleToggleWishlist() {
     if (!selectedVariant) return

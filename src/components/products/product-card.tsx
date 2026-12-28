@@ -38,6 +38,7 @@ export function ProductCard({ product, eagerImage = false }: ProductCardProps) {
 
   const price = defaultVariant.price
   const image = product.images[0]
+  const isMetalImage = image?.url.startsWith("/images/metal-catalog/")
   const priceOnRequest = true
   const availability = getAvailability(defaultVariant)
   const material = getProductMaterial(product)
@@ -87,10 +88,10 @@ export function ProductCard({ product, eagerImage = false }: ProductCardProps) {
 
   return (
     <article className="group grid h-full min-w-0 grid-cols-[6rem_minmax(0,1fr)] gap-3 border border-border bg-background p-3 transition-colors hover:border-line-strong min-[380px]:grid-cols-[7rem_minmax(0,1fr)] sm:flex sm:flex-col sm:gap-0 sm:p-0">
-      <div className={`catalog-image-surface ${getProductImageSurface(product.name)} relative aspect-square self-start w-full overflow-hidden sm:aspect-[4/3]`}>
+      <div className={`${isMetalImage ? "bg-[#17191b]" : `catalog-image-surface ${getProductImageSurface(product.name)}`} relative aspect-square self-start w-full overflow-hidden sm:aspect-[4/3]`}>
         <Link href={`/${product.slug}`} aria-label={`Подробнее: ${product.name}`} className="relative block h-full">
           <Image src={image?.url ?? PLACEHOLDER_IMAGE} alt={image?.alt ?? product.name} fill
-            className="object-contain p-2 transition-transform duration-300 motion-safe:group-hover:scale-[1.03] sm:p-5"
+            className={`object-contain transition-transform duration-300 motion-safe:group-hover:scale-[1.03] ${isMetalImage ? "" : "p-2 sm:p-5"}`}
             loading={eagerImage ? "eager" : "lazy"}
             sizes="(max-width: 639px) 112px, (max-width: 767px) calc((100vw - 68px) / 2), (max-width: 1023px) calc((100vw - 88px) / 3), (max-width: 1439px) calc((100vw - 124px) / 4), 329px" />
         </Link>

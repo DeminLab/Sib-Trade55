@@ -14,8 +14,8 @@ interface CasesPageProps {
 }
 
 export const metadata: Metadata = {
-  title: "Реализованные проекты",
-  description: "Проекты СИБ-ТРЕЙД: металлоконструкции, благоустройство, уличная мебель и нестандартные изделия.",
+  title: "Портфолио и концепции",
+  description: "Проекты и концепции СИБ-ТРЕЙД: металлоконструкции, благоустройство и нестандартные изделия.",
   alternates: { canonical: `${siteConfig.url}/cases` },
 }
 
@@ -36,7 +36,7 @@ export default async function CasesPage({ searchParams }: CasesPageProps) {
           <h1 className="mt-4 max-w-4xl text-4xl font-semibold leading-[0.98] tracking-[-0.065em] min-[420px]:text-5xl sm:text-5xl">Проекты, где поставленные решения работают на задачу</h1>
         </div>
         <div className="lg:pb-1">
-          <p className="max-w-xl text-base leading-7 text-muted-foreground">Показываем реализованные проекты и поставленные решения — от серийного благоустройства до нестандартных конструкций по чертежам и техническим заданиям.</p>
+          <p className="max-w-xl text-base leading-7 text-muted-foreground">Проекты и каталог концепций — от благоустройства до нестандартных конструкций. Концепции отмечены отдельно, для них приведены возможные этапы работы.</p>
           <Button className="mt-7" asChild><Link href="/custom">Обсудить свой проект <ArrowRight className="ml-2 size-4" /></Link></Button>
         </div>
       </section>
