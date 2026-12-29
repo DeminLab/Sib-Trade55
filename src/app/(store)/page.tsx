@@ -138,7 +138,7 @@ export default async function HomePage() {
         <SectionHeading eyebrow="01 / каталог" title="Выберите направление" href="/shop" linkLabel="Весь каталог" />
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:gap-5">
           {directions.map((category) => <Link key={category.id} href={`/${category.slug}`} className="group flex min-w-0 flex-col border border-border bg-white transition-colors hover:border-primary">
-            <div className="relative aspect-[4/3] bg-surface-subtle"><Image src={category.image?.url ?? PLACEHOLDER_IMAGE} alt={category.image?.alt || category.name} fill className="object-contain p-3 transition-transform duration-300 motion-safe:group-hover:scale-[1.03] sm:p-6" sizes="(max-width: 640px) 50vw, 33vw" /></div>
+            <div className="relative aspect-[4/3] bg-surface-subtle"><Image src={category.image?.url ?? PLACEHOLDER_IMAGE} alt={category.image?.alt || category.name} fill className={`object-contain transition-transform duration-300 motion-safe:group-hover:scale-[1.03] ${category.image?.url.startsWith("/images/metal-cutouts/") ? "" : "p-3 sm:p-6"}`} sizes="(max-width: 640px) 50vw, 33vw" /></div>
             <div className="flex flex-1 items-center justify-between gap-2 p-3 sm:p-5"><h3 className="text-sm font-semibold leading-5 sm:text-lg">{category.name}</h3><ArrowUpRight className="size-4 shrink-0 text-primary" aria-hidden="true" /></div>
           </Link>)}
         </div>

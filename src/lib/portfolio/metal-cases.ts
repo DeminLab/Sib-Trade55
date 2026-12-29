@@ -1,5 +1,6 @@
 import metalCatalog from "@/data/metal-catalog.json"
 import type { CaseProject } from "@/types"
+import { metalCutoutUrl } from "../catalog/metal-cutout-images.mjs"
 
 const categorySlugs: Record<string, string> = {
   "Люди / животные": "lyudi-zhivotnye",
@@ -10,7 +11,7 @@ const categorySlugs: Record<string, string> = {
 
 /** Catalog references are concepts, and do not claim a completed commission. */
 export const metalCases: CaseProject[] = metalCatalog.map((item) => {
-  const image = { url: item.image, alt: `Визуализация изделия «${item.name}»` }
+  const image = { url: metalCutoutUrl(item.image), alt: `Визуализация изделия «${item.name}»` }
   return {
     id: `metal-concept-${item.slug}`,
     slug: `metal-${item.slug}`,

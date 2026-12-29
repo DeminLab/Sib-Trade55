@@ -1,9 +1,11 @@
 import metalCatalog from "@/data/metal-catalog.json"
 import type { Category, Product } from "@/types"
 import { metalCategoryImage } from "./metal-category-image.mjs"
+import { metalCutoutUrl } from "./metal-cutout-images.mjs"
 
 export const metalSource = "https://catalog2026.tilda.ws/2026"
 export const metalRootId = "metal-catalog-root"
+export const metalSourceImages = metalCatalog.map(item => item.image)
 
 const groups = [
   { name: "Люди / животные", slug: "lyudi-zhivotnye", description: "Декоративные фигуры людей и животных." },
@@ -30,7 +32,7 @@ function escapeHtml(value: string) {
 
 export const metalProducts: Product[] = metalCatalog.map(item => {
   const id = `metal-product-${item.slug}`
-  const image = { url: item.image, alt: `Визуализация «${item.name}»` }
+  const image = { url: metalCutoutUrl(item.image), alt: `Визуализация «${item.name}»` }
   const price = item.price == null ? "Не указана" : `${item.price.toLocaleString("ru-RU")} ₽`
   const body = [
     `<h3>Применение</h3><p>${escapeHtml(item.application)}</p>`,

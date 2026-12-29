@@ -17,6 +17,7 @@ export function ProductGallery({ images, productName = "Product" }: ProductGalle
   const [selectedIndex, setSelectedIndex] = useState(0)
   const currentImage = images[selectedIndex]
   const isMetalImage = currentImage?.url.startsWith("/images/metal-catalog/")
+  const isMetalCutout = currentImage?.url.startsWith("/images/metal-cutouts/")
 
   function showPreviousImage() {
     setSelectedIndex((index) => (index - 1 + images.length) % images.length)
@@ -34,7 +35,7 @@ export function ProductGallery({ images, productName = "Product" }: ProductGalle
           src={currentImage?.url ?? PLACEHOLDER_IMAGE}
           alt={currentImage?.alt ?? productName}
           fill
-          className={isMetalImage ? "object-contain" : "object-contain p-4"}
+          className={isMetalImage || isMetalCutout ? "object-contain" : "object-contain p-4"}
           sizes="(max-width: 1023px) calc(100vw - 32px), (max-width: 1439px) 50vw, 720px"
           loading="eager"
           fetchPriority="high"
@@ -84,7 +85,7 @@ export function ProductGallery({ images, productName = "Product" }: ProductGalle
                 src={image.url ?? PLACEHOLDER_IMAGE}
                 alt={image.alt ?? `${productName} thumbnail ${index + 1}`}
                 fill
-                className="object-contain p-4"
+                className={image.url.startsWith("/images/metal-cutouts/") ? "object-contain" : "object-contain p-4"}
                 sizes="64px"
               />
             </button>

@@ -1,5 +1,5 @@
 export const metalCategoryImage = {
-  url: '/images/catalog/metal-sculpture-eagle.webp',
+  url: '/images/metal-cutouts/022-orel-na-kamne.webp',
   alt: 'Металлическая скульптура орла с расправленными крыльями',
 }
 

@@ -39,6 +39,7 @@ export function ProductCard({ product, eagerImage = false }: ProductCardProps) {
   const price = defaultVariant.price
   const image = product.images[0]
   const isMetalImage = image?.url.startsWith("/images/metal-catalog/")
+  const isMetalCutout = image?.url.startsWith("/images/metal-cutouts/")
   const priceOnRequest = true
   const availability = getAvailability(defaultVariant)
   const material = getProductMaterial(product)
@@ -91,7 +92,7 @@ export function ProductCard({ product, eagerImage = false }: ProductCardProps) {
       <div className={`${isMetalImage ? "bg-[#17191b]" : `catalog-image-surface ${getProductImageSurface(product.name)}`} relative aspect-square self-start w-full overflow-hidden sm:aspect-[4/3]`}>
         <Link href={`/${product.slug}`} aria-label={`Подробнее: ${product.name}`} className="relative block h-full">
           <Image src={image?.url ?? PLACEHOLDER_IMAGE} alt={image?.alt ?? product.name} fill
-            className={`object-contain transition-transform duration-300 motion-safe:group-hover:scale-[1.03] ${isMetalImage ? "" : "p-2 sm:p-5"}`}
+            className={`object-contain transition-transform duration-300 motion-safe:group-hover:scale-[1.03] ${isMetalImage || isMetalCutout ? "" : "p-2 sm:p-5"}`}
             loading={eagerImage ? "eager" : "lazy"}
             sizes="(max-width: 639px) 112px, (max-width: 767px) calc((100vw - 68px) / 2), (max-width: 1023px) calc((100vw - 88px) / 3), (max-width: 1439px) calc((100vw - 124px) / 4), 329px" />
         </Link>
