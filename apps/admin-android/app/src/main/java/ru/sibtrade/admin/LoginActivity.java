@@ -75,15 +75,16 @@ public class LoginActivity extends Activity {
         executor.execute(() -> {
             try {
                 String cookie = AdminApi.login(email, password);
+                org.json.JSONObject baseline = AdminApi.get("/api/admin/mobile/notifications?initialize=true", cookie);
+                org.json.JSONObject cursor = baseline.optJSONObject("cursor");
                 SecureStore.put(this, "session_cookie", cookie);
                 SecureStore.put(this, "admin_email", email);
                 SecureStore.put(this, "cursor_at", "");
                 SecureStore.put(this, "cursor_id", "");
-                org.json.JSONObject baseline = AdminApi.get("/api/admin/mobile/notifications?initialize=true", cookie);
-                org.json.JSONObject cursor = baseline.optJSONObject("cursor");
                 if (cursor != null) { SecureStore.put(this, "cursor_at", cursor.optString("createdAt")); SecureStore.put(this, "cursor_id", cursor.optString("id")); }
                 runOnUiThread(() -> { RequestNotifications.schedule(this); startActivity(new Intent(this, MainActivity.class)); finish(); });
             } catch (Exception error) {
+                SecureStore.clear(this);
                 runOnUiThread(() -> { loginButton.setEnabled(true); progress.setVisibility(View.GONE); Toast.makeText(this, error.getMessage() == null ? "Не удалось войти" : error.getMessage(), Toast.LENGTH_LONG).show(); });
             }
         });

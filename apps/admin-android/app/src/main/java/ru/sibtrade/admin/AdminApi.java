@@ -10,7 +10,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 final class AdminApi {
-    static final String BASE_URL = "https://sib-trade55.ru";
+    static final String BASE_URL = BuildConfig.QA_BASE_URL.isEmpty() ? "https://sib-trade55.ru" : BuildConfig.QA_BASE_URL;
     private AdminApi() {}
 
     static String login(String email, String password) throws Exception {

@@ -21,7 +21,12 @@ registerHooks({
     return next(url, context)
   },
 })
-test('SQLite initialization recovers from another process holding a write lock beyond busy_timeout', async () => {
+if (process.env.SIB_TRADE_LOCK_WORKER === '1') {
+  const store = await import('../src/lib/database/sqlite-store.ts')
+  await store.ensureSqliteStore()
+  assert.ok((await store.readSqliteCatalog()).products.some(product => product.id === 'metal-product-003-pavlin'))
+  global.sibTradeDatabase?.close()
+} else test('SQLite initialization recovers from another process holding a write lock beyond busy_timeout', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'sib-trade-lock-'))
   const databasePath = join(directory, 'qa-lock.sqlite')
   process.env.SQLITE_DATABASE_PATH = databasePath
@@ -30,15 +35,20 @@ test('SQLite initialization recovers from another process holding a write lock b
   seedDb.exec('PRAGMA journal_mode=WAL; CREATE TABLE app_state(key TEXT PRIMARY KEY, payload TEXT NOT NULL)')
   const insert = seedDb.prepare('INSERT INTO app_state VALUES(?,?)')
   insert.run('catalog', JSON.stringify({ products: [], categories: [], brands: [] })); insert.run('media_imported', '1')
-  for (const key of ['blog', 'cases', 'materials', 'pages']) insert.run(`content:${key}`, '{}')
+  for (const key of ['blog', 'cases', 'materials', 'pages']) insert.run(`content:${key}`, JSON.stringify({ [key]: [] }))
   seedDb.close()
   const child = spawn(process.execPath, ['--input-type=module', '-e', "import {DatabaseSync} from 'node:sqlite'; const db=new DatabaseSync(process.argv[1]); db.exec('BEGIN IMMEDIATE'); console.log('locked'); setTimeout(()=>{db.exec('COMMIT');db.close()},11500)", databasePath], { stdio: ['ignore', 'pipe', 'pipe'] })
   try {
     await once(child.stdout, 'data')
-    const store = await import('../src/lib/database/sqlite-store.ts')
-    await store.ensureSqliteStore()
-    assert.deepEqual((await store.readSqliteCatalog()).products, [])
-    global.sibTradeDatabase.close(); delete global.sibTradeDatabase
+    // A separate process releases all SQLite file handles on Windows before cleanup.
+    const worker = spawn(process.execPath, [fileURLToPath(import.meta.url)], {
+      env: { ...process.env, SIB_TRADE_LOCK_WORKER: '1' }, stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    let output = ''
+    worker.stdout.on('data', chunk => { output += chunk })
+    worker.stderr.on('data', chunk => { output += chunk })
+    const [code] = await once(worker, 'exit')
+    assert.equal(code, 0, output)
   } finally {
     if (child.exitCode === null) { const done = once(child, 'exit'); child.kill(); await done }
     if (dirname(directory) !== resolve(tmpdir()) || !basename(directory).startsWith('sib-trade-lock-')) throw new Error('Unsafe cleanup')

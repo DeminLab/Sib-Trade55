@@ -22,11 +22,6 @@ interface PostProps {
   params: Promise<{ slug: string }>
 }
 
-export async function generateStaticParams() {
-  const { items } = await blogRepository.list({ page: 1, limit: 10_000 })
-  return items.map((p) => ({ slug: p.slug }))
-}
-
 export async function generateMetadata({
   params,
 }: PostProps): Promise<Metadata> {

@@ -4,6 +4,7 @@ import { updateSqliteRequest } from "@/lib/database/sqlite-store"
 import { notifyCustomerRequest } from "@/lib/requests/request-store"
 import { requestStatusSchema } from "@/lib/requests/validation"
 import { z } from "zod"
+import { safeJson } from "@/lib/requests/safe-json"
 
 export const runtime = "nodejs"
 const actionSchema = z.union([z.object({ status: requestStatusSchema }), z.object({ action: z.literal("retry_notification") })])
@@ -11,7 +12,9 @@ const actionSchema = z.union([z.object({ status: requestStatusSchema }), z.objec
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const denied = await authorizeCatalogAdmin()
   if (denied) return denied
-  const parsed = actionSchema.safeParse(await request.json().catch(() => null))
+  const input = await safeJson(request, 4096)
+  if ("error" in input) return input.error
+  const parsed = actionSchema.safeParse(input.data)
   if (!parsed.success) return NextResponse.json({ message: "Некорректное действие" }, { status: 400 })
   const { id } = await context.params
   try {

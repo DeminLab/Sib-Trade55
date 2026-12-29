@@ -17,6 +17,7 @@ const catalog = JSON.parse(readFileSync("src/data/products.json", "utf8"))
 catalog.products = catalog.products.filter((product) => product.status === "active").slice(0, 1)
 seed.run("catalog", JSON.stringify(catalog))
 seed.run("media_imported", "1")
+seed.run("import:metal-catalog:v1", "1")
 for (const key of ["blog", "cases", "materials", "pages"]) seed.run(`content:${key}`, readFileSync(`src/data/${key}.json`, "utf8"))
 db.close()
 const socket = createServer().listen(0, "127.0.0.1")
@@ -119,7 +120,7 @@ try {
   assert.equal(await (await fetch(`${base}${filePath}`, { headers })).text(), "%PDF-test-drawing")
   console.log("PASS API: saving, validation, role protection, private files, status changes, persistence after restart")
 
-  if (process.env.RUN_BROWSER === "1") {
+  if (process.env.RUN_BROWSER === "1" || process.argv.includes("--browser")) {
     const { chromium } = await import("playwright")
     browser = await chromium.launch({ channel: "msedge", headless: true })
     const context = await browser.newContext()
@@ -127,6 +128,7 @@ try {
     const errors = []
     page.on("pageerror", (error) => errors.push(error.message))
     await page.goto(`${base}/contact`)
+    await page.getByRole("button", { name: "Написать сообщение" }).click()
     await page.locator("#contact-name").fill(contact.name)
     await page.locator("#contact-phone").fill(contact.phone)
     await page.locator("#contact-email").fill(contact.email)
@@ -140,6 +142,15 @@ try {
     await page.locator("#contact-form button[type=submit]").click()
     await page.locator("#contact-form [role=status]").waitFor()
     assert.match(await page.locator("#contact-form [role=status]").textContent(), /ST-\d{8}/)
+    await page.getByRole("button", { name: "Написать сообщение" }).click()
+    await page.locator("#contact-name").fill(contact.name)
+    await page.locator("#contact-subject").selectOption({ label: contact.subject })
+    await page.locator("#contact-method").selectOption("telegram")
+    await page.locator("#contact-telegram").fill("@test_user")
+    await page.locator("#contact-message").fill(contact.message)
+    await page.locator("#contact-form button[type=submit]").click()
+    await page.locator("#contact-form [role=status]").waitFor()
+    assert.ok((await list("contact")).items.some(item => item.data.telegram === "@test_user"))
     await page.goto(`${base}/custom`)
     for (const [key, value] of Object.entries(customFields)) {
       const locator = page.locator(`#custom-${key === "productType" ? "product-type" : key}`)
@@ -191,6 +202,10 @@ try {
     console.log("PASS browser: errors preserve inputs, all 3 forms submit, quote confirms and clears, forms/admin at 320/768/1024/1440, keyboard focus and status update, no page errors")
     if (process.env.KEEP_TEST_OUTPUT === "1") console.log(`Screenshot: ${join(directory, "admin-requests.png")}`)
   }
+  const telegramOnly = await json('/api/contact', { name: 'Тест', subject: 'Вопрос', message: 'Тестовая заявка через Telegram', preferredContact: 'telegram', telegram: '@test_user' })
+  assert.ok(telegramOnly.requestId)
+  assert.equal((await list('contact')).items.find(item => item.id === telegramOnly.requestId)?.data.email, '')
+  console.log('PASS API: Telegram contact without an email field')
 } finally {
   await browser?.close()
   await stop()

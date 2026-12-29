@@ -1,10 +1,15 @@
-import { createHmac, timingSafeEqual } from "node:crypto"
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 
 const COOKIE_NAME = "sib_trade_session"
 const SESSION_LIFETIME_SECONDS = 60 * 60 * 24 * 7
 
+const sessionGlobal = globalThis as typeof globalThis & { sibTradeDevelopmentSessionSecret?: string }
+
 function sessionSecret() {
-  return process.env.AUTH_SESSION_SECRET || (process.env.NODE_ENV === "production" ? null : "local-development-session-secret")
+  if (process.env.AUTH_SESSION_SECRET) return process.env.AUTH_SESSION_SECRET
+  if (process.env.NODE_ENV === "production") return null
+  // Keep the development key stable across module reloads in this process.
+  return sessionGlobal.sibTradeDevelopmentSessionSecret ??= randomBytes(32).toString("base64url")
 }
 
 function signature(payload: string, secret: string) {

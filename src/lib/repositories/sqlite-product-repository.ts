@@ -84,12 +84,12 @@ function applySort(items: Product[], sort?: SortOption): Product[] {
 
     switch (sort.field) {
       case "price": {
-        const unknownA = !a.variants[0] || isPriceOnRequest(a.variants[0])
-        const unknownB = !b.variants[0] || isPriceOnRequest(b.variants[0])
+        const priceA = Math.min(...a.variants.filter(v => !isPriceOnRequest(v)).map(v => v.price))
+        const priceB = Math.min(...b.variants.filter(v => !isPriceOnRequest(v)).map(v => v.price))
+        const unknownA = !Number.isFinite(priceA)
+        const unknownB = !Number.isFinite(priceB)
         if (unknownA !== unknownB) return unknownA ? 1 : -1
-        const priceA = a.variants[0]?.price ?? 0
-        const priceB = b.variants[0]?.price ?? 0
-        comparison = priceA - priceB
+        comparison = unknownA ? 0 : priceA - priceB
         break
       }
       case "name":

@@ -669,6 +669,7 @@ export interface ContactRequest {
   name: string
   company?: string
   phone?: string
+  telegram?: string
   email: string
   subject: string
   message: string

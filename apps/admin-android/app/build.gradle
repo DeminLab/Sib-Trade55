@@ -5,6 +5,7 @@ plugins {
 android {
     namespace 'ru.sibtrade.admin'
     compileSdk 35
+    buildFeatures { buildConfig true }
 
     defaultConfig {
         applicationId 'ru.sibtrade.admin'
@@ -12,10 +13,21 @@ android {
         targetSdk 34
         versionCode 1
         versionName '1.0.0'
+        buildConfigField 'String', 'QA_BASE_URL', '""'
+    }
+    buildTypes {
+        debug {
+            def qaUrl = providers.gradleProperty('qaBaseUrl').orElse('').get()
+            if (qaUrl && (!(qaUrl ==~ /http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}/) || (qaUrl.tokenize(':').last() as int) > 65535)) {
+                throw new GradleException('qaBaseUrl must be an HTTP loopback URL with a valid port')
+            }
+            buildConfigField 'String', 'QA_BASE_URL', '"' + qaUrl + '"'
+        }
     }
 }
 
 dependencies {
     implementation 'androidx.work:work-runtime:2.10.0'
     implementation 'androidx.security:security-crypto:1.1.0'
+    testImplementation 'junit:junit:4.13.2'
 }

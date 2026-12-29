@@ -25,6 +25,7 @@ public class MainActivity extends Activity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private WebView webView;
     private Runnable foregroundPoll;
+    private boolean closingSession;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -42,23 +43,33 @@ public class MainActivity extends Activity {
         Button logout = new Button(this); logout.setText("Выйти"); logout.setTextSize(12); logout.setTextColor(Color.WHITE); logout.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(37, 57, 72))); logout.setOnClickListener(v -> logout()); toolbar.addView(logout, new LinearLayout.LayoutParams(-2, dp(42)));
         root.addView(toolbar);
         ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); root.addView(progress, new LinearLayout.LayoutParams(-1, dp(2)));
-        webView = new WebView(this); webView.getSettings().setJavaScriptEnabled(true); webView.getSettings().setDomStorageEnabled(true); webView.getSettings().setSupportZoom(false); webView.setBackgroundColor(Color.WHITE);
+        webView = new WebView(this); webView.getSettings().setJavaScriptEnabled(true); webView.getSettings().setDomStorageEnabled(true); webView.getSettings().setSupportZoom(false); webView.getSettings().setAllowFileAccess(false); webView.getSettings().setAllowContentAccess(false); webView.setBackgroundColor(Color.WHITE);
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 android.net.Uri uri = request.getUrl();
-                if ("sib-trade55.ru".equals(uri.getHost()) || "www.sib-trade55.ru".equals(uri.getHost())) return false;
+                if (handleLoginNavigation(uri.toString())) return true;
+                if (AdminRoutes.trustedNavigation(uri.toString(), AdminApi.BASE_URL)) return false;
                 return true;
             }
-            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) { progress.setVisibility(android.view.View.VISIBLE); }
-            @Override public void onPageFinished(WebView view, String url) { progress.setVisibility(android.view.View.GONE); }
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                if (handleLoginNavigation(url)) { view.stopLoading(); return; }
+                progress.setVisibility(android.view.View.VISIBLE);
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                if (handleLoginNavigation(url)) return;
+                progress.setVisibility(android.view.View.GONE);
+            }
+            @Override public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                handleLoginNavigation(url);
+            }
         });
         root.addView(webView, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
         CookieManager cookies = CookieManager.getInstance(); cookies.setAcceptCookie(true);
-        cookies.setCookie(AdminApi.BASE_URL, "sib_trade_session=" + cookie + "; Path=/; Max-Age=604800; Secure; HttpOnly; SameSite=Lax", ignored -> { cookies.flush(); webView.loadUrl(AdminApi.BASE_URL + safeAdminPath(getIntent().getStringExtra("admin_path"))); });
+        String secure = AdminApi.BASE_URL.startsWith("https://") ? "; Secure" : "";
+        cookies.setCookie(AdminApi.BASE_URL, "sib_trade_session=" + cookie + "; Path=/; Max-Age=604800; HttpOnly; SameSite=Lax" + secure, ignored -> { cookies.flush(); webView.loadUrl(AdminApi.BASE_URL + AdminRoutes.safeAdminPath(getIntent().getStringExtra("admin_path"))); });
     }
 
-    private String safeAdminPath(String path) { return path != null && path.matches("^/admin(?:/[a-zA-Z0-9_-]+)*$") ? path : "/admin"; }
     private void askNotificationPermission() { if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 10); }
 
     @Override protected void onResume() {
@@ -67,10 +78,18 @@ public class MainActivity extends Activity {
         handler.post(foregroundPoll);
     }
     @Override protected void onPause() { super.onPause(); if (foregroundPoll != null) handler.removeCallbacks(foregroundPoll); }
-    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); if (webView != null) webView.loadUrl(AdminApi.BASE_URL + safeAdminPath(intent.getStringExtra("admin_path"))); }
+    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); if (webView != null) webView.loadUrl(AdminApi.BASE_URL + AdminRoutes.safeAdminPath(intent.getStringExtra("admin_path"))); }
     @Override public void onBackPressed() { if (webView != null && webView.canGoBack()) webView.goBack(); else super.onBackPressed(); }
 
+    private boolean handleLoginNavigation(String url) {
+        if (!AdminRoutes.isLoginNavigation(url, AdminApi.BASE_URL)) return false;
+        logout();
+        return true;
+    }
+
     private void logout() {
+        if (closingSession) return;
+        closingSession = true;
         RequestNotifications.cancel(this); SecureStore.clear(this); CookieManager.getInstance().removeAllCookies(ignored -> CookieManager.getInstance().flush());
         openLogin();
     }

@@ -19,11 +19,6 @@ interface PageProps {
   params: Promise<{ slug: string }>
 }
 
-export async function generateStaticParams() {
-  const pages = await pageRepository.list()
-  return pages.map((p) => ({ slug: p.slug }))
-}
-
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {

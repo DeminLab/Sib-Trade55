@@ -3,7 +3,7 @@ import { formatPrice } from "@/lib/utils"
 
 export function RequestDetails({ record }: { record: RequestRecord }) {
   const fields = record.kind === "contact"
-    ? [["Компания", record.data.company], ["Тема", record.data.subject], ["Сообщение", record.data.message], ["Способ связи", record.data.preferredContact]]
+    ? [["Компания", record.data.company], ["Тема", record.data.subject], ["Сообщение", record.data.message], ["Способ связи", record.data.preferredContact], ["Telegram", record.data.telegram]]
     : record.kind === "quote"
       ? [["Компания", record.data.company], ["ИНН", record.data.inn], ["Желаемый срок", record.data.desiredTerm], ["Способ связи", record.data.preferredContact], ["Комментарий", record.data.comment]]
       : [["Тип изделия", record.data.productType], ["Количество", record.data.quantity], ["Размеры", record.data.dimensions], ["Материал", record.data.material], ["Покрытие", record.data.finish], ["Комментарий", record.data.comment]]

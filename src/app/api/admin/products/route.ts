@@ -4,6 +4,7 @@ import { NextResponse } from "next/server"
 import { authorizeCatalogAdmin, CatalogConflictError, readProductForm } from "@/lib/catalog/admin-api"
 import { readCatalog, updateCatalog } from "@/lib/catalog/catalog-store"
 import type { Product } from "@/types"
+import { safeJson } from "@/lib/requests/safe-json"
 
 export const runtime = "nodejs"
 
@@ -152,7 +153,9 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const denied = await authorizeCatalogAdmin()
   if (denied) return denied
-  const parsed = (await request.json().catch(() => null)) as { ids?: unknown; status?: unknown } | null
+  const input = await safeJson(request)
+  if ("error" in input) return input.error
+  const parsed = input.data as { ids?: unknown; status?: unknown } | null
   const ids = Array.isArray(parsed?.ids) ? [...new Set(parsed.ids.filter((id): id is string => typeof id === "string" && id.length > 0))] : []
   const status = parsed?.status
   if (ids.length === 0 || ids.length > 100 || !["active", "draft", "archived"].includes(String(status))) {

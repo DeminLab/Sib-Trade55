@@ -10,14 +10,17 @@ export const contactRequestSchema = z.object({
   name: requiredText("Имя"),
   company: optionalText(),
   phone: optionalText(40),
-  email: z.union([email, z.literal("")]),
+  email: z.union([email, z.literal("")]).default(""),
+  telegram: optionalText(100),
   subject: requiredText("Тема"),
   message: z.string().trim().min(10, "Сообщение должно содержать минимум 10 символов").max(10000),
   preferredContact,
-}).refine((data) => data.subject === "Заказать звонок" || email.safeParse(data.email).success, {
+}).refine((data) => data.preferredContact !== "email" || email.safeParse(data.email).success, {
   message: "Укажите корректный email", path: ["email"],
 }).refine((data) => !(data.subject === "Заказать звонок" || ["phone", "whatsapp"].includes(data.preferredContact)) || phone.safeParse(data.phone).success, {
   message: "Укажите телефон для выбранного способа связи", path: ["phone"],
+}).refine((data) => data.subject === "Заказать звонок" || data.preferredContact !== "telegram" || /^(?:@|https:\/\/t\.me\/)?[a-zA-Z][a-zA-Z0-9_]{4,31}$/.test(data.telegram), {
+  message: "Укажите имя пользователя Telegram или ссылку t.me", path: ["telegram"],
 })
 
 export const quoteRequestSchema = z.object({
@@ -28,7 +31,7 @@ export const quoteRequestSchema = z.object({
   email: z.union([email, z.literal("")]).default(""),
   comment: optionalText(10000),
   desiredTerm: optionalText(),
-  preferredContact,
+  preferredContact: z.enum(["phone", "email"]),
   items: z.array(z.object({
     id: requiredText("Позиция"),
     productId: requiredText("Товар"),

@@ -36,7 +36,7 @@ db.exec("CREATE TABLE app_state (key TEXT PRIMARY KEY, payload TEXT NOT NULL)")
 const insert = db.prepare("INSERT INTO app_state VALUES (?, ?)")
 insert.run("catalog", JSON.stringify({ products: [], categories: [], brands: [] }))
 insert.run("media_imported", "1")
-for (const key of ["blog", "cases", "materials", "pages"]) insert.run(`content:${key}`, "[]")
+for (const key of ["blog", "cases", "materials", "pages"]) insert.run(`content:${key}`, JSON.stringify({ [key]: [] }))
 db.close()
 
 const { createCustomerRequest, notifyCustomerRequest } = await import("../src/lib/requests/request-store.ts")
@@ -90,12 +90,25 @@ test("streaming body limit rejects oversized requests without trusting Content-L
   await assert.rejects(readRequestBody(request, 5), RequestBodyTooLargeError)
 })
 
+test("contact requires the selected channel and accepts Telegram without email", async () => {
+  const { contactRequestSchema } = await import("../src/lib/requests/validation.ts")
+  const message = { name: "Тест", phone: "", email: "", subject: "Вопрос по каталогу", message: "Тестовое сообщение", preferredContact: "telegram" }
+  assert.equal(contactRequestSchema.safeParse(message).success, false)
+  assert.equal(contactRequestSchema.safeParse({ ...message, telegram: "@test_user" }).success, true)
+  const withoutEmail = { ...message }; delete withoutEmail.email
+  assert.equal(contactRequestSchema.safeParse({ ...withoutEmail, telegram: "@test_user" }).success, true)
+  assert.equal(contactRequestSchema.safeParse({ ...message, telegram: "https://t.me/test_user" }).success, true)
+  assert.equal(contactRequestSchema.safeParse({ ...message, preferredContact: "email", telegram: "@test_user" }).success, false)
+  assert.equal(contactRequestSchema.safeParse({ ...message, preferredContact: "whatsapp", phone: "123" }).success, false)
+})
+
 test("callback accepts no email, requires a phone, and persists in the request inbox", async () => {
   const { contactRequestSchema } = await import("../src/lib/requests/validation.ts")
   const input = { name: "Тест звонка", phone: "+79990000000", email: "", subject: "Заказать звонок", message: "Прошу связаться со мной по телефону.", preferredContact: "phone" }
   const parsed = contactRequestSchema.parse(input)
   assert.equal(contactRequestSchema.safeParse({ ...input, phone: "123" }).success, false)
-  assert.equal(contactRequestSchema.safeParse({ ...input, subject: "Вопрос по каталогу" }).success, false)
+  assert.equal(contactRequestSchema.safeParse({ ...input, subject: "Вопрос по каталогу" }).success, true)
+  assert.equal(contactRequestSchema.safeParse({ ...input, subject: "Вопрос по каталогу", preferredContact: "email" }).success, false)
   delete process.env.TELEGRAM_BOT_TOKEN
   delete process.env.TELEGRAM_CHAT_ID
   const receipt = await createCustomerRequest({ kind: "contact", data: parsed })
@@ -126,4 +139,14 @@ test("catalog filters exclude unknown prices and backorders from in-stock result
   const second = await repository.list({ category: "parent" }, { field: "price", order: "asc" }, { page: 2, limit: 1 })
   assert.equal(second.items[0].id, "stock")
   assert.equal(second.pagination.total, 4)
+})
+
+test("catalog query preserves valid price bounds and sort options", async () => {
+  const { normalizeCatalogQuery, parseCatalogQuery } = await import("../src/lib/catalog-query.ts")
+  const query = normalizeCatalogQuery({ min: "100", max: ["250", "999"], sort: "price-desc", page: "2" })
+  const parsed = parseCatalogQuery(query)
+  assert.deepEqual(parsed.filters.priceRange, { min: 100, max: 250 })
+  assert.deepEqual(parsed.sort, { field: "price", order: "desc" })
+  assert.equal(parsed.pagination.page, 2)
+  assert.equal(parseCatalogQuery({ min: "-1", max: "Infinity" }).filters.priceRange, undefined)
 })

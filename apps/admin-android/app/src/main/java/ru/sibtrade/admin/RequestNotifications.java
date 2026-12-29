@@ -17,8 +17,6 @@ import androidx.work.PeriodicWorkRequest;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 
 final class RequestNotifications {
@@ -44,14 +42,7 @@ final class RequestNotifications {
         if (cookie == null || cookie.isEmpty()) return;
         String afterAt = SecureStore.get(context, "cursor_at");
         String afterId = SecureStore.get(context, "cursor_id");
-        String path;
-        if (afterAt == null) {
-            path = "/api/admin/mobile/notifications?initialize=true";
-        } else {
-            path = "/api/admin/mobile/notifications?afterAt="
-                    + URLEncoder.encode(afterAt, StandardCharsets.UTF_8.name())
-                    + "&afterId=" + URLEncoder.encode(afterId == null ? "" : afterId, "UTF-8");
-        }
+        String path = AdminRoutes.notificationsPath(afterAt, afterId);
         JSONObject response = AdminApi.get(path, cookie);
         JSONArray events = response.optJSONArray("events");
         if (events != null) {
@@ -68,10 +59,10 @@ final class RequestNotifications {
     }
 
     private static void show(Context context, String title, String number, String url, String eventId) {
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(new NotificationChannel(CHANNEL, "Заявки клиентов", NotificationManager.IMPORTANCE_HIGH));
-        }
+        manager.createNotificationChannel(new NotificationChannel(CHANNEL, "Заявки клиентов", NotificationManager.IMPORTANCE_HIGH));
         Intent open = new Intent(context, MainActivity.class).putExtra("admin_path", url).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pending = PendingIntent.getActivity(context, eventId.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         manager.notify(eventId.hashCode(), new NotificationCompat.Builder(context, CHANNEL)

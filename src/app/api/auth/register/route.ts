@@ -2,9 +2,12 @@ import { NextResponse } from "next/server"
 import { registerSchema } from "@/lib/validators"
 import { isDemoAuthEnabled, registerDemoUser } from "@/lib/auth/demo-auth"
 import { adminSessionCookie, createSessionCookieValue } from "@/lib/auth/session-cookie"
+import { safeJson } from "@/lib/requests/safe-json"
 
 export async function POST(request: Request) {
-  const parsed = registerSchema.safeParse(await request.json().catch(() => null))
+  const input = await safeJson(request, 16 * 1024)
+  if ("error" in input) return input.error
+  const parsed = registerSchema.safeParse(input.data)
   if (!parsed.success) return NextResponse.json({ message: parsed.error.issues[0]?.message ?? "Проверьте данные" }, { status: 400 })
   const session = registerDemoUser(parsed.data)
   if (session) {

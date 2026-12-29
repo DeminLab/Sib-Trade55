@@ -5,7 +5,7 @@ import { resolve, join } from 'node:path'
 
 // Read-only smoke: dynamic routes come from the current storefront, not demo data.
 const base = process.env.BASE_URL ?? 'http://localhost:3000'
-const output = resolve('docs/qa/smoke')
+const output = resolve(process.env.SMOKE_OUTPUT ?? 'docs/qa/smoke')
 mkdirSync(output, { recursive: true })
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? 'msedge', headless: true })
 const results = []

@@ -38,10 +38,11 @@ export async function notifyCustomerRequest(id: string) {
       : record.kind === "custom" ? `${record.data.productType}, количество: ${record.data.quantity}\n${record.data.comment}`
       : `${record.data.subject}\n${record.data.message}`
     const text = `${labels[record.kind]} ${record.requestNumber}\n${name}\nТелефон: ${record.data.phone || "не указан"}\nEmail: ${record.data.email}\n${detail.slice(0, 1500)}\nФайлов: ${record.attachments.length}\nОткройте раздел заявок в админке сайта.`
+    const contact = record.kind === "contact" && record.data.telegram ? `\nTelegram: ${record.data.telegram}` : ""
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(5000),
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text }),
+      body: JSON.stringify({ chat_id: chatId, text: text + contact }),
     })
     const result = await response.json().catch(() => null) as { ok?: boolean } | null
     return updateSqliteRequest(id, { notificationStatus: response.ok && result?.ok === true ? "sent" : "failed" })

@@ -9,4 +9,6 @@ audit-screenshots
 README.md
 docs
 tests
+output
+.playwright-cli
 tsconfig.tsbuildinfo

@@ -8,9 +8,9 @@ export const metadata: Metadata = {
 
 export default async function PrivacyPolicyPage() {
   const override = await managedPage('policies-privacy')
-  if (override) return <>{override}<VisitorAnalyticsDisclosure /></>
+  if (override) return <div className="break-words">{override}<VisitorAnalyticsDisclosure /></div>
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-3xl break-words px-4 py-16 sm:px-6 lg:px-8">
       <h1 className="text-3xl font-bold tracking-tight">Политика конфиденциальности</h1>
       <p className="mt-4 text-sm text-muted-foreground">
         Последнее обновление: 25 октября 2026 г.

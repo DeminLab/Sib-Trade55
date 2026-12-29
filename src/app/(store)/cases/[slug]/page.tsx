@@ -15,13 +15,6 @@ import { isMetalConcept, metalCatalogSource } from "@/lib/portfolio/metal-cases"
 
 interface CaseDetailProps { params: Promise<{ slug: string }> }
 
-export const dynamicParams = false
-
-export async function generateStaticParams() {
-  const { items } = await caseRepository.list(undefined, { page: 1, limit: 10_000 })
-  return items.map((project) => ({ slug: project.slug }))
-}
-
 export async function generateMetadata({ params }: CaseDetailProps): Promise<Metadata> {
   const { slug } = await params
   const project = await caseRepository.getBySlug(slug)
@@ -43,15 +36,15 @@ export default async function CaseDetailPage({ params }: CaseDetailProps) {
   const isConcept = isMetalConcept(project)
 
   return (
-    <div className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
+    <div className="mx-auto min-w-0 max-w-[1440px] break-words px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd([{ name: "Проекты", href: "/cases" }, { name: project.title, href: `/cases/${project.slug}` }])) }} />
       <Link href="/cases" className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft className="size-4" /> Все проекты</Link>
 
-      <section className="mt-8 grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end lg:gap-16">
+      <section className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end lg:gap-16">
         <div className={cn("relative aspect-[4/3] overflow-hidden lg:aspect-[1.1]", isConcept ? "bg-[#17191b]" : isCutout ? "bg-gradient-to-br from-stone-100 to-stone-300" : "bg-surface-subtle")}>
           <Image src={project.coverImage.url} alt={project.coverImage.alt} fill priority className={isCutout ? "object-contain p-8 sm:p-12" : isConcept ? "object-contain" : "object-cover"} sizes="(max-width: 1024px) 100vw, 65vw" />
         </div>
-        <div className="pb-2"><p className="industrial-label">{project.category}{isConcept ? " / концепция" : project.year ? ` / ${project.year}` : ""}</p><h1 className="mt-4 text-5xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-7xl">{project.title}</h1>{project.city ? <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="size-4 text-primary" />{project.city}</p> : null}<p className="mt-6 max-w-xl text-base leading-7 text-muted-foreground">{project.description}</p>{isConcept ? <p className="mt-3 text-sm text-muted-foreground"><a href={metalCatalogSource} target="_blank" rel="noreferrer" className="underline underline-offset-4">Исходный каталог 2026</a></p> : null}<Button className="mt-8" asChild><Link href="/custom">Обсудить похожий проект <ArrowRight className="ml-2 size-4" /></Link></Button></div>
+        <div className="pb-2"><p className="industrial-label">{project.category}{isConcept ? " / концепция" : project.year ? ` / ${project.year}` : ""}</p><h1 className="mt-4 text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-6xl lg:text-7xl">{project.title}</h1>{project.city ? <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="size-4 text-primary" />{project.city}</p> : null}<p className="mt-6 max-w-xl text-base leading-7 text-muted-foreground">{project.description}</p>{isConcept ? <p className="mt-3 text-sm text-muted-foreground"><a href={metalCatalogSource} target="_blank" rel="noreferrer" className="underline underline-offset-4">Исходный каталог 2026</a></p> : null}<Button className="mt-8" asChild><Link href="/custom">Обсудить похожий проект <ArrowRight className="ml-2 size-4" /></Link></Button></div>
       </section>
 
       {isConcept ? <Link href={`/${project.id.replace("metal-concept-", "metal-")}`} className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">Карточка изделия <ArrowRight className="size-4" /></Link> : null}

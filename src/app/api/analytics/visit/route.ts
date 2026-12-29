@@ -3,6 +3,7 @@ import { cookies } from "next/headers"
 import { NextResponse } from "next/server"
 import { readSessionCookie } from "@/lib/auth/session-cookie"
 import { recordVisit } from "@/lib/analytics/visit-store"
+import { readRequestBody, RequestBodyTooLargeError } from "@/lib/requests/request-body"
 
 export const runtime = "nodejs"
 const visitorCookie = "sib_trade_visitor"
@@ -31,9 +32,9 @@ function safeSource(value: unknown) {
 
 export async function POST(request: Request) {
   try {
-    const contentLength = Number(request.headers.get("content-length") ?? 0)
-    if (contentLength > 4096) return NextResponse.json({ ok: false }, { status: 413 })
-    const body = await request.json() as { page?: unknown; source?: unknown; visitorId?: unknown }
+    const bytes = await readRequestBody(request, 4096)
+    const body = JSON.parse(new TextDecoder().decode(bytes)) as { page?: unknown; source?: unknown; visitorId?: unknown } | null
+    if (!body || typeof body !== "object") return NextResponse.json({ ok: false }, { status: 400 })
     const page = safePath(body.page)
     if (!page) return NextResponse.json({ ok: false }, { status: 400 })
 
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
       httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365,
     })
     return response
-  } catch {
-    return NextResponse.json({ ok: false }, { status: 400 })
+  } catch (error) {
+    return NextResponse.json({ ok: false }, { status: error instanceof RequestBodyTooLargeError ? 413 : 400 })
   }
 }

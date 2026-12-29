@@ -15,8 +15,8 @@ export type VisitInput = {
   visitedAt: string
 }
 
-const dataDirectory = resolve(process.env.SQLITE_DATA_DIR ?? process.env.CATALOG_DATA_DIR ?? process.env.ORDERS_DATA_DIR ?? join(process.cwd(), "data"))
-const databasePath = resolve(process.env.SQLITE_DATABASE_PATH ?? join(dataDirectory, "catalog.sqlite"))
+const dataDirectory = resolve(/*turbopackIgnore: true*/ process.env.SQLITE_DATA_DIR ?? process.env.CATALOG_DATA_DIR ?? process.env.ORDERS_DATA_DIR ?? join(process.cwd(), "data"))
+const databasePath = resolve(/*turbopackIgnore: true*/ process.env.SQLITE_DATABASE_PATH ?? join(dataDirectory, "catalog.sqlite"))
 
 function connect() {
   mkdirSync(dirname(databasePath), { recursive: true })

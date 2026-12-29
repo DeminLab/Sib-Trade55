@@ -152,7 +152,9 @@ function simplify(data) {
 
   const categories = taxonomy.map((category) => {
     const original = oldById.get(category.id)
-    const { group: _group, bucket: _bucket, ...record } = category
+    const record = { ...category }
+    delete record.group
+    delete record.bucket
     const description = category.id === "supplier-catalog-root"
       ? original?.description ?? "Подбираем оборудование для благоустройства и организуем поставку по России."
       : category.id === "supplier-cat-1416"

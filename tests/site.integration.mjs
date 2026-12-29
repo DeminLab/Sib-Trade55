@@ -6,6 +6,7 @@ import { createHmac } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve, dirname, basename } from 'node:path'
+import { createServer } from 'node:net'
 
 const directory = mkdtempSync(join(tmpdir(), 'sib-trade-site-'))
 const databasePath = join(directory, 'qa-site.sqlite')
@@ -24,9 +25,13 @@ products[1].variants.push({ ...structuredClone(products[1].variants[0]), id: 'qa
 const seed = db.prepare('INSERT INTO app_state VALUES(?,?)')
 seed.run('catalog', JSON.stringify({ products, categories, brands: [{ id: 'qa-brand', name: 'Тестовый бренд', slug: 'qa-brand', description: '' }] }))
 seed.run('media_imported', '1')
+seed.run('import:metal-catalog:v1', '1')
 for (const key of ['blog', 'cases', 'materials', 'pages']) seed.run(`content:${key}`, readFileSync(`src/data/${key}.json`, 'utf8'))
 db.close()
-const port = Number(process.env.QA_PORT ?? 3101)
+const socket = createServer().listen(0, '127.0.0.1')
+await once(socket, 'listening')
+const port = Number(process.env.QA_PORT ?? socket.address().port)
+await new Promise(done => socket.close(done))
 const base = `http://127.0.0.1:${port}`
 const secret = 'qa-site-session-secret'
 const sign = role => { const payload = Buffer.from(JSON.stringify({ role, expiresAt: Date.now() + 3600000 })).toString('base64url'); return `${payload}.${createHmac('sha256', secret).update(payload).digest('base64url')}` }
@@ -59,6 +64,11 @@ function productForm(product = products[0]) {
 }
 try {
   await start()
+  for (const [path, size] of [['/api/auth/login', 16384], ['/api/auth/register', 16384], ['/api/newsletter', 4096], ['/api/analytics/visit', 4096]]) {
+    const response = await fetch(`${base}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: 'x'.repeat(size + 1) })
+    assert.equal(response.status, 413, path)
+  }
+  pass('bounded public JSON request bodies')
   for (const path of ['/api/admin/overview', '/api/admin/settings', '/api/admin/content/pages', '/api/admin/media', '/api/admin/products', '/api/admin/categories', '/api/orders']) {
     for (const headers of [{}, { Cookie: `sib_trade_session=${sign('customer')}` }, { Cookie: 'sib_trade_session=forged.invalid' }]) await call(path, path.endsWith('/media') ? 'POST' : 'GET', undefined, 401, headers)
   }
@@ -123,12 +133,22 @@ try {
     const oldRevision = list.revision
     list = await call(`/api/admin/content/${collection}`, 'POST', { action: 'save', item, id: item.id ?? item.code, revision: list.revision })
     if ('body' in item) assert.doesNotMatch(list.items[0].body, /script|onclick/)
+    if (['pages', 'blog', 'cases'].includes(collection)) {
+      const html = await call(`/${collection}/${item.slug}`, 'GET', undefined, 200, {})
+      assert.ok(html.includes(' · QA'), `Updated ${collection} must be visible without rebuilding`)
+    }
     await call(`/api/admin/content/${collection}`, 'POST', { action: 'save', item, revision: oldRevision }, 409)
     list = await call(`/api/admin/content/${collection}`, 'POST', { action: 'archive', id: item.id ?? item.code, revision: list.revision })
     assert.equal(list.items.find(i => (i.id ?? i.code) === (item.id ?? item.code)).archived, true)
     list = await call(`/api/admin/content/${collection}`, 'POST', { action: 'restore', id: item.id ?? item.code, revision: list.revision })
     revisions[collection] = list.revision
   }
+  const caseList = await call('/api/admin/content/cases')
+  const newCase = { ...caseList.items[0], id: 'qa-new-case', slug: 'qa-new-case', title: 'Новый тестовый проект' }
+  const savedCases = await call('/api/admin/content/cases', 'POST', { action: 'save', item: newCase, revision: caseList.revision })
+  revisions.cases = savedCases.revision
+  const newCasePage = await call('/cases/qa-new-case', 'GET', undefined, 200, {})
+  assert.ok(newCasePage.includes('Новый тестовый проект'), 'New CMS case must be accessible without rebuilding')
   pass('all CMS collections: edit, sanitize, conflict detection, archive and restore')
   let settings = await call('/api/admin/settings'); settings.settings.announcement = 'Проверено: подбор и поставка'; settings = await call('/api/admin/settings', 'PUT', settings)
   await call('/contact', 'GET', undefined, 200, {}).then(html => assert.match(html, /Проверено: подбор и поставка/))
@@ -152,7 +172,17 @@ try {
   for (const collection of Object.keys(revisions)) assert.equal((await call(`/api/admin/content/${collection}`)).revision, revisions[collection])
   const check = new DatabaseSync(databasePath, { readOnly: true }); assert.equal(check.prepare('PRAGMA quick_check').get().quick_check, 'ok'); check.close()
   pass('API → SQLite → reread after server restart, database integrity')
-  mkdirSync('docs/qa', { recursive: true }); writeFileSync('docs/qa/api-results.json', JSON.stringify({ checkedAt: new Date().toISOString(), passed, production: false }, null, 2))
+  if (process.argv.includes('--smoke')) {
+    const smoke = spawn(process.execPath, ['tests/smoke-test.mjs'], {
+      env: { ...process.env, BASE_URL: base, SMOKE_COOKIE: sign('admin'), SMOKE_OUTPUT: join(directory, 'smoke') },
+      stdio: 'inherit',
+    })
+    const [code] = await once(smoke, 'exit')
+    assert.equal(code, 0, 'Browser smoke checks failed')
+  }
+  if (process.env.QA_WRITE_REPORT === '1') {
+    mkdirSync('docs/qa', { recursive: true }); writeFileSync('docs/qa/api-results.json', JSON.stringify({ checkedAt: new Date().toISOString(), passed, production: false }, null, 2))
+  }
   if (process.env.QA_HOLD === '1') { console.log(`QA_BROWSER_URL=${base}; disposable fixtures only; QA login qa-admin@example.com / qa-testing-password`); await new Promise(() => {}) }
 } finally {
   await stop()

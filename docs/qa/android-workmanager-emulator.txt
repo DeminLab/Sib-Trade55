@@ -1,0 +1,5 @@
+12-28 18:41:07.492  1787  1787 D WM-WorkerWrapper: Starting work for ru.sibtrade.admin.PollWorker
+12-28 18:41:38.660  2612  2612 D WM-WorkerWrapper: Starting work for ru.sibtrade.admin.PollWorker
+12-28 18:41:39.606  2612  2627 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=2f148d49-324f-4f42-bf93-e45ba357b2d9, tags={ ru.sibtrade.admin.PollWorker } ]
+12-28 18:41:39.626  2612  2612 D WM-SystemJobService: 2f148d49-324f-4f42-bf93-e45ba357b2d9 executed on JobScheduler
+                android.text=String (ST-20261228-23FEA479)

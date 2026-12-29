@@ -88,15 +88,18 @@ nginx/                HTTP reverse proxy
 
 ```powershell
 npm run lint
-npx next typegen
-npx tsc --noEmit
-node --test tests/requests-store.test.mjs tests/sqlite-lock.test.mjs
+npm run typecheck
+npm test
 npm run build
-node tests/requests.integration.mjs
-node tests/site.integration.mjs
+npm run test:integration
+npm run test:browser
+npm run test:smoke
+npm run test:catalog:local
 ```
 
-`npm run build` собирает standalone и копирует статические ресурсы. `npm start` запускает `.next/standalone/server.js`; окружение и путь к базе задавайте по [инструкции](docs/DEPLOYMENT.md). Интеграционный тест использует отдельную временную базу. Команды выше — порядок проверки, а не заявление об их прохождении при каждом обновлении документации.
+`npm run build` собирает standalone и копирует статические ресурсы. `npm start` запускает `.next/standalone/server.js`; окружение и путь к базе задавайте по [инструкции](docs/DEPLOYMENT.md). Интеграционные тесты используют отдельные временные базы. Браузерные проверки требуют Microsoft Edge и готовой сборки. `test:browser` проверяет формы и админку, `test:smoke` проверяет маршруты на четырёх ширинах экрана.
+
+`test:catalog:local` создаёт временную согласованную копию локальной SQLite и проверяет HTTP-маршруты активных товаров, категорий, брендов и опубликованного контента. Для копии требуется свободное место размером с базу. Путь к исходной базе можно задать через `SQLITE_DATABASE_PATH`.
 
 `tests/smoke-test.mjs` обновлён: берёт адреса категорий и товаров из текущей витрины, проверяет 320/768/1024/1440 px. Требует запущенный сервер и Edge; административные проверки включаются только с SMOKE_COOKIE. Фактические браузерные проверки этого запуска проводились через встроенный браузер, отдельно от скрипта.
 
