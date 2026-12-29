@@ -14,6 +14,7 @@ interface CaseCardProps {
 
 export function CaseCard({ project, featured = false }: CaseCardProps) {
   const isCutout = project.coverImage.url.endsWith("park-bench-photo-01-cutout.png")
+  const isStudioBench = project.coverImage.url === "/images/catalog/park-bench-studio.webp"
   const isConcept = isMetalConcept(project)
 
   return (
@@ -21,12 +22,12 @@ export function CaseCard({ project, featured = false }: CaseCardProps) {
       href={`/cases/${project.slug}`}
       className={cn("group block", featured && "md:col-span-2")}
     >
-      <div className={cn("relative overflow-hidden", isConcept ? "bg-[#17191b]" : isCutout ? "bg-gradient-to-br from-stone-100 to-stone-300" : "bg-surface-subtle", featured ? "aspect-[16/8]" : "aspect-[4/3]")}>
+      <div className={cn("relative overflow-hidden", isStudioBench ? "bg-[#eaeaea]" : isConcept ? "bg-[#17191b]" : isCutout ? "bg-gradient-to-br from-stone-100 to-stone-300" : "bg-surface-subtle", featured ? "aspect-[16/8]" : "aspect-[4/3]")}>
         <Image
           src={project.coverImage.url}
           alt={project.coverImage.alt}
           fill
-          className={cn("transition-transform duration-700 ease-out group-hover:scale-[1.035]", isCutout ? "object-contain p-5 sm:p-8" : isConcept ? "object-contain" : "object-cover")}
+          className={cn("transition-transform duration-700 ease-out group-hover:scale-[1.035]", isStudioBench ? "object-contain" : isCutout ? "object-contain p-5 sm:p-8" : isConcept ? "object-contain" : "object-cover")}
           sizes={featured ? "(max-width: 768px) 100vw, 66vw" : "(max-width: 768px) 100vw, 33vw"}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/75 via-neutral-950/10 to-transparent" />

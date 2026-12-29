@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
-import { migrateEmbankmentCover } from '../src/lib/portfolio/embankment-cover-migration.mjs'
+import { migrateEmbankmentCover, migrateStudioBenchImages } from '../src/lib/portfolio/embankment-cover-migration.mjs'
 
 function makeStore(url) {
   const db = new DatabaseSync(':memory:')
@@ -38,5 +38,25 @@ test('preserves a custom administrator cover', () => {
   try {
     migrateEmbankmentCover(db)
     assert.equal(readCases(db)[0].coverImage.url, '/custom.webp')
+  } finally { db.close() }
+})
+
+test('replaces bench images in existing cases and products without changing unrelated images', () => {
+  const db = makeStore('/images/cases/embankment-promenade-bench.webp')
+  try {
+    const canopy = '/api/catalog/media/images/products/1768129378765-780527_medium.webp'
+    db.prepare('INSERT INTO app_state VALUES (?, ?)').run('catalog', JSON.stringify({ products: [{
+      images: [{ url: '/images/products/park-bench-photo-01.webp', alt: 'Скамья' }, { url: canopy }],
+      variants: [{ images: [{ url: '/api/catalog/media/images/products/park-bench-photo-01-cutout.png' }] }],
+    }] }))
+    migrateStudioBenchImages(db)
+    assert.equal(readCases(db)[0].coverImage.url, '/images/catalog/park-bench-studio.webp')
+    const readCatalog = () => JSON.parse(db.prepare('SELECT payload FROM app_state WHERE key = ?').get('catalog').payload)
+    const product = readCatalog().products[0]
+    assert.equal(product.images[0].url, '/images/catalog/park-bench-studio.webp')
+    assert.equal(product.variants[0].images[0].url, '/images/catalog/park-bench-studio.webp')
+    assert.equal(product.images[1].url, canopy)
+    migrateStudioBenchImages(db)
+    assert.deepEqual(readCatalog().products[0], product)
   } finally { db.close() }
 })
