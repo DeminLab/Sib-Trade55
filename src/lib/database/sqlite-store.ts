@@ -15,6 +15,7 @@ import { ensurePostgresSchema, getPostgresPool, hasPostgres } from "@/lib/databa
 import { metalCategories, metalProducts } from "@/lib/catalog/metal-catalog"
 import { metalCases } from "@/lib/portfolio/metal-cases"
 import { migrateEmbankmentCover, migrateStudioBenchImages } from "../portfolio/embankment-cover-migration.mjs"
+import { migrateMetalCategoryImage } from "../catalog/metal-category-image.mjs"
 
 export interface CatalogData {
   products: Product[]
@@ -197,7 +198,7 @@ async function initializeWithRetry() {
   // Cold starts/build workers may compete with the initial media transaction.
   // Retry only SQLite locks, never silently bypass migration or other errors.
   for (let attempt = 0; ; attempt++) {
-    try { await initializeDatabase(); importMetalCatalog(); migrateEmbankmentCover(getDatabase()); migrateStudioBenchImages(getDatabase()); return }
+    try { await initializeDatabase(); importMetalCatalog(); migrateMetalCategoryImage(getDatabase()); migrateEmbankmentCover(getDatabase()); migrateStudioBenchImages(getDatabase()); return }
     catch (error) {
       const code = (error as { errcode?: number }).errcode
       if (![5, 6].includes(code ?? 0) || attempt >= 5) throw error

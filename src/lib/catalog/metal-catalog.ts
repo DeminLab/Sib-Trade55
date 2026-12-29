@@ -1,5 +1,6 @@
 import metalCatalog from "@/data/metal-catalog.json"
 import type { Category, Product } from "@/types"
+import { metalCategoryImage } from "./metal-category-image.mjs"
 
 export const metalSource = "https://catalog2026.tilda.ws/2026"
 export const metalRootId = "metal-catalog-root"
@@ -15,7 +16,7 @@ export const metalCategoryId = (name: string) => `metal-category-${groups.find(g
 
 export function metalCategories(parentId?: string): Category[] {
   return [
-    { id: metalRootId, name: "Металлические скульптуры и арт-объекты", slug: "metallicheskie-skulptury-art-obekty", description: "Подбор декоративных конструкций и арт-объектов по каталогу.", ...(parentId ? { parentId } : {}), order: 90 },
+    { id: metalRootId, name: "Металлические скульптуры и арт-объекты", slug: "metallicheskie-skulptury-art-obekty", description: "Подбор декоративных конструкций и арт-объектов по каталогу.", image: { ...metalCategoryImage }, ...(parentId ? { parentId } : {}), order: 90 },
     ...groups.map((group, index) => ({
       id: metalCategoryId(group.name), name: group.name, slug: `metal-${group.slug}`,
       description: group.description, parentId: metalRootId, order: (index + 1) * 10,
